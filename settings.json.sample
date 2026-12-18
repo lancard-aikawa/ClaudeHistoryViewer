@@ -14,5 +14,8 @@
   "archive_dir": "",
   "archive_interval_min": 10,
   "sessionvault_src": "",
-  "sessionvault_config": ""
+  "sessionvault_config": "",
+
+  "scratch_keep_days": 3,
+  "scratch_dir": ""
 }

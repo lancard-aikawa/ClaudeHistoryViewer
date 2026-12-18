@@ -12,6 +12,7 @@ import webbrowser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from claudehistory import scratch
 from claudehistory.archive import load_sessionvault, sessionvault_settings, start_archive_thread
 from claudehistory.claude_settings import ClaudeSettings
 from claudehistory.config import (
@@ -74,6 +75,8 @@ def main():
                              max(1, cfg["archive_interval_min"]) * 60, sv, vault, cfg["sessionvault_config"])
     # 内蔵のバックアップが前に写したものも、SessionVault に移ったあと読めるよう残す
     backup_roots.append(archive_dir / "projects")
+
+    scratch.start_thread(cfg, claude_dir / "projects")
 
     reader = ClaudeDataReader(claude_dir, backup_roots, claude_dir / CACHE_FILENAME, claude_dir / INDEX_FILENAME)
     # 一覧と検索の索引を先に作っておく。初回は数 GB を読むので十数秒かかるが、そのあいだも画面は使える

@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import archive
+from . import archive, scratch
 from .config import SETTINGS_FILE, load_settings, save_settings, validate_settings
 from .template import HTML_TEMPLATE
 from .trash import TrashError
@@ -103,6 +103,11 @@ def make_handler(reader, meta, cfg, claude_settings, memory, trash):
                 self._json(trash.list())
             elif path == "/api/backup-status":
                 self._json(archive.STATUS)
+            elif path == "/api/scratch-status":
+                self._json(scratch.STATUS)
+            elif path == "/api/suggest":
+                from .suggest import suggest
+                self._json(suggest(reader, meta.get_all()))
             elif path == "/api/settings":
                 # 起動設定（port等）はブラウザ側に渡さない
                 pub = {k: v for k, v in cfg.items() if k not in ("port", "auto_open_browser")}
@@ -166,6 +171,8 @@ def make_handler(reader, meta, cfg, claude_settings, memory, trash):
                     return
                 # 表示設定はすぐ反映する。port は動作中のサーバの Origin 判定に使うので変えない
                 cfg.update({k: v for k, v in changes.items() if k != "port"})
+                if {"scratch_keep_days", "scratch_dir"} & set(changes):
+                    scratch.wake()
                 self._json({"ok": True, "restart": sorted(set(changes) & RESTART_KEYS)})
             elif path == "/api/config/claude":
                 try:

@@ -19,7 +19,8 @@
     <button class="hbtn" id="btn-search" title="検索 (Ctrl+K)">🔍 検索</button>
     <button class="hbtn" id="btn-starred" title="スター一覧">⭐ スター</button>
     <button class="hbtn" id="btn-memory" title="memory と、それを書いた会話">🧠 メモリ</button>
-    <button class="hbtn" id="btn-trash" title="捨てたセッション。戻すか、消去してディスクを空ける">🗑 ゴミ箱</button>
+    <button class="hbtn" id="btn-suggest" title="捨ててよさそうなセッションの候補（自動実行・同じ依頼のくり返しなど）">🧹 整理</button>
+    <button class="hbtn" id="btn-trash"title="捨てたセッション。戻すか、消去してディスクを空ける">🗑 ゴミ箱</button>
     <button class="hbtn" id="btn-ts" title="時刻表示切替">🕐 時刻</button>
     <button class="hbtn" id="btn-theme" title="ダーク/ライト切替">🌙</button>
     <button class="hbtn" id="btn-font-down" title="文字小">A-</button>
@@ -137,6 +138,20 @@
     </div>
     <div class="panel-note">捨てたセッションは、元の場所・SessionVault の保管庫・内蔵のバックアップから、ここへ移っています。消去するまでディスクは空きません。</div>
     <div class="panel-body" id="trash-body"></div>
+  </div>
+</div>
+
+<!-- Suggest panel: 捨ててよさそうなセッションの候補 -->
+<div id="suggest-panel">
+  <div id="suggest-box">
+    <div class="panel-header">
+      <span id="suggest-title">🧹 整理</span>
+      <span id="suggest-count"></span>
+      <button class="side-btn danger" id="btn-suggest-trash" title="選んだセッションをゴミ箱へ移す（ゴミ箱から戻せます）" disabled>🗑 捨てる</button>
+      <button id="btn-suggest-close" style="font-size:18px">✕</button>
+    </div>
+    <div class="panel-note">中身から、読み返すことの少なそうなセッションを選んでいます。スター・メモ・タグを付けたものは出しません。行を押すと選び、「開く」で中身を確かめられます。</div>
+    <div class="panel-body" id="suggest-body"></div>
   </div>
 </div>
 

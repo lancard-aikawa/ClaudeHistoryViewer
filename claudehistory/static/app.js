@@ -396,6 +396,117 @@ document.getElementById('btn-trash-empty').addEventListener('click', async () =>
   }
 });
 
+// ── 整理: 捨ててよさそうなセッションの候補 ──
+const SUG_REASONS = {
+  auto:   { label: '自動実行', help: '他のツールが Claude Code を SDK から動かした回。結果は呼んだ側が受け取っている' },
+  repeat: { label: 'くり返し', help: '発言が 1 つだけで、同じ書き出しの依頼が何件もある' },
+  empty:  { label: '発言なし', help: '人の発言が無いか、/clear などのコマンドだけ' },
+  short:  { label: '1 往復',   help: '1 往復だけで、ファイルに一度も触れていない' },
+};
+const SUG = { items: [], selected: new Set() };
+
+function sugKey(it) { return `${it.project_id}/${it.session_id}`; }
+
+async function openSuggestPanel() {
+  document.getElementById('suggest-body').innerHTML =
+    '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px">中身を調べています…</div>';
+  document.getElementById('suggest-panel').classList.add('open');
+  SUG.items = await api('/api/suggest');
+  const keys = new Set(SUG.items.map(sugKey));
+  for (const k of [...SUG.selected]) if (!keys.has(k)) SUG.selected.delete(k);
+  renderSuggest();
+}
+
+function updateSuggestBar() {
+  const picked = SUG.items.filter(it => SUG.selected.has(sugKey(it)));
+  const size = picked.reduce((s, x) => s + (x.size || 0), 0);
+  document.getElementById('suggest-count').textContent = picked.length ? `${picked.length} 件 · ${fmtSize(size)} を選択` : '';
+  document.getElementById('btn-suggest-trash').disabled = !picked.length;
+}
+
+function renderSuggest() {
+  const body = document.getElementById('suggest-body');
+  body.innerHTML = '';
+  const total = SUG.items.reduce((s, x) => s + (x.size || 0), 0);
+  document.getElementById('suggest-title').textContent = `🧹 整理 · ${SUG.items.length} 件 · ${fmtSize(total)}`;
+  if (!SUG.items.length) {
+    body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px">候補はありません</div>';
+  }
+  // 一番強い理由ごとにまとめる（サーバが強い順・大きい順に並べて返す）
+  const groups = new Map();
+  for (const it of SUG.items) {
+    const r = it.reasons[0];
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r).push(it);
+  }
+  for (const [reason, items] of groups) {
+    const info = SUG_REASONS[reason] || { label: reason, help: '' };
+    const head = el('div', 'sug-group');
+    const size = items.reduce((s, x) => s + (x.size || 0), 0);
+    head.appendChild(textEl('span', 'sug-group-name', `${info.label} · ${items.length} 件 · ${fmtSize(size)}`));
+    head.appendChild(textEl('span', 'sug-group-help', info.help));
+    const all = el('button', 'side-btn');
+    const allOn = () => items.every(it => SUG.selected.has(sugKey(it)));
+    all.textContent = allOn() ? '☐ 解除' : '☑ 全選択';
+    all.title = 'このまとまりを全部選ぶ / 選ぶのをやめる';
+    all.addEventListener('click', () => {
+      const on = !allOn();
+      for (const it of items) on ? SUG.selected.add(sugKey(it)) : SUG.selected.delete(sugKey(it));
+      renderSuggest();
+    });
+    head.appendChild(all);
+    body.appendChild(head);
+    for (const it of items) body.appendChild(suggestRow(it));
+  }
+  updateSuggestBar();
+}
+
+function suggestRow(it) {
+  const key = sugKey(it);
+  const row = el('div', 'sug-item');
+  row.classList.toggle('selected', SUG.selected.has(key));
+  row.title = '押して選ぶ / 選ぶのをやめる';
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.className = 'sug-check';
+  check.checked = SUG.selected.has(key);
+  check.tabIndex = -1;
+  const info = el('div', 'trash-item-body');
+  const tags = it.reasons.map(r => `<span class="sug-reason">${esc((SUG_REASONS[r] || {}).label || r)}</span>`).join('');
+  const repeat = it.repeat_count >= 2 ? ` · 同じ書き出し ${it.repeat_count} 件` : '';
+  info.innerHTML = `
+    <div class="starred-item-title">${tags} ${esc(it.title || it.session_id)}</div>
+    <div class="starred-item-meta">📁 ${esc(projLabelOf(it.project_id) || it.project_id)} · ${fmtDate(it.timestamp)} · ${it.message_count ?? '?'}件 · ${fmtSize(it.size || 0)}${repeat}${it.archived ? ' · 保存分' : ''}</div>
+    ${it.first ? `<div class="starred-item-meta sug-first">💬 ${esc(it.first)}</div>` : ''}`;
+  const open = el('button', 'side-btn');
+  open.textContent = '↗ 開く';
+  open.title = 'このセッションを開いて中身を確かめる';
+  open.addEventListener('click', async e => {
+    e.stopPropagation();
+    document.getElementById('suggest-panel').classList.remove('open');
+    await loadSession(it.project_id, it.session_id);
+  });
+  row.addEventListener('click', () => {
+    SUG.selected.has(key) ? SUG.selected.delete(key) : SUG.selected.add(key);
+    check.checked = SUG.selected.has(key);
+    row.classList.toggle('selected', check.checked);
+    updateSuggestBar();
+  });
+  row.append(check, info, open);
+  return row;
+}
+
+document.getElementById('btn-suggest').addEventListener('click', openSuggestPanel);
+document.getElementById('btn-suggest-close').addEventListener('click', () => document.getElementById('suggest-panel').classList.remove('open'));
+document.getElementById('suggest-panel').addEventListener('click', e => {
+  if (e.target === document.getElementById('suggest-panel')) document.getElementById('suggest-panel').classList.remove('open');
+});
+document.getElementById('btn-suggest-trash').addEventListener('click', async () => {
+  const items = SUG.items.filter(it => SUG.selected.has(sugKey(it)));
+  await trashSessions(items);
+  await openSuggestPanel();
+});
+
 async function loadSession(projId, sessionId) {
   S.currentProject = projId;
   S.currentSession = sessionId;
@@ -1470,6 +1581,10 @@ const VIEWER_FIELDS = [
   { group: 'バックアップ', key: 'archive_dir', label: '保存先（内蔵のバックアップ）', type: 'str', restart: true,
     placeholder: '~/.claude/chat-viewer-archive', help: '空なら ~/.claude/chat-viewer-archive。SessionVault を使うときも、前に写したものはここから読む' },
   { group: 'バックアップ', key: 'archive_interval_min', label: 'バックアップの間隔（分）', type: 'int', restart: true },
+  { group: 'scratchpad の掃除', key: 'scratch_keep_days', label: 'この日数書かれていないものを消す', type: 'int', min: 0,
+    help: 'Claude Code がセッションごとに作る一時フォルダ（途中の画像やスクリプト）。Claude Code は自分では消さない。0 なら消さない' },
+  { group: 'scratchpad の掃除', key: 'scratch_dir', label: '場所', type: 'str',
+    placeholder: '空なら %TEMP%\\claude', help: 'この下の s\\<番号>\\ と <16 進>\\<セッション ID>\\ だけを消す' },
   { group: '起動', key: 'port', label: 'ポート番号', type: 'int', restart: true },
   { group: '起動', key: 'auto_open_browser', label: '起動時にブラウザを開く', type: 'bool', restart: true },
 ];
@@ -1483,7 +1598,7 @@ function textEl(tag, cls, text) {
 }
 
 async function openSettings() {
-  [SET.data, SET.backup] = await Promise.all([api('/api/config'), api('/api/backup-status')]);
+  [SET.data, SET.backup, SET.scratch] = await Promise.all([api('/api/config'), api('/api/backup-status'), api('/api/scratch-status')]);
   setSettingsStatus('');
   document.getElementById('settings-modal').classList.add('open');
   renderSettingsTab();
@@ -1575,6 +1690,13 @@ function renderViewerSettings(body) {
     body.appendChild(textEl('div', 'set-note',
       `${b.engine} / ${b.store}\n最後の実行: ${b.last_run ? new Date(b.last_run).toLocaleString() : 'まだ'}（${b.summary || '—'}）`));
     for (const e of (b.errors || []).slice(0, 5)) body.appendChild(textEl('div', 'set-note memory-gone', e));
+  }
+  const c = SET.scratch;
+  if (c && c.root) {
+    body.appendChild(textEl('div', 'set-group', 'scratchpad の掃除の状況'));
+    body.appendChild(textEl('div', 'set-note',
+      `${c.root}\n最後の実行: ${c.last_run ? new Date(c.last_run).toLocaleString() : 'まだ'}（${c.summary || '—'}）`));
+    for (const e of (c.errors || []).slice(0, 5)) body.appendChild(textEl('div', 'set-note memory-gone', e));
   }
 }
 
@@ -1676,6 +1798,7 @@ document.addEventListener('keydown', e => {
     document.getElementById('starred-panel').classList.remove('open');
     document.getElementById('memory-panel').classList.remove('open');
     document.getElementById('trash-panel').classList.remove('open');
+    document.getElementById('suggest-panel').classList.remove('open');
     document.getElementById('memo-modal').classList.remove('open');
     document.getElementById('lightbox').classList.remove('open');
     document.getElementById('help-modal').classList.remove('open');

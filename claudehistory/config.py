@@ -41,6 +41,12 @@ SETTINGS_DEFAULTS: dict = {
     # 単体で動かしている SessionVault（タスクスケジューラ）と同じ保管庫を使うときは、その sessionvault.json を書く。
     # 設定に vault が無ければ、この設定ファイルの隣の vault/ を使う
     "sessionvault_config": "",
+
+    # ── scratchpad の掃除（設定画面から変えるとすぐ反映） ──
+    # Claude Code がセッションごとに %TEMP%\claude の下に作る一時フォルダは、自分では消されない。
+    # この日数のあいだ何も書かれていないものを消す。0 なら消さない
+    "scratch_keep_days": 3,
+    "scratch_dir": "",            # 空なら %TEMP%\claude
 }
 
 def load_settings() -> dict:
@@ -59,7 +65,7 @@ def load_settings() -> dict:
     return cfg
 
 # 整数設定の下限・上限（無いものは 1 以上）
-_INT_RANGES = {"port": (1024, 65535)}
+_INT_RANGES = {"port": (1024, 65535), "scratch_keep_days": (0, 3650)}
 
 def validate_settings(changes: dict) -> dict:
     """設定画面からの変更を検証する。不正な値は ValueError"""

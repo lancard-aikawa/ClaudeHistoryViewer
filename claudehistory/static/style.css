@@ -307,7 +307,7 @@ div.math-raw{display:block;margin:.4em 0;text-align:center}
 .set-row input[type=text]{width:240px}
 .set-row .changed{border-color:var(--accent)}
 .set-raw{font-family:var(--font-family);font-size:12px;white-space:pre;background:var(--search-bg);border:1px solid var(--border);border-radius:8px;padding:10px;overflow:auto}
-.set-note{font-size:12px;color:var(--text-muted);margin:6px 0}
+.set-note{font-size:12px;color:var(--text-muted);margin:6px 0;white-space:pre-wrap;word-break:break-all}
 #settings-footer{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 #settings-status{flex:1;font-size:12px;color:var(--text-muted)}
 #settings-status.error{color:#dc2626}
@@ -348,3 +348,19 @@ div.math-raw{display:block;margin:.4em 0;text-align:center}
 .trash-item .side-btn.danger-outline{background:transparent;border-color:var(--danger);color:var(--danger)}
 .trash-item .side-btn.danger-outline:hover{background:var(--danger-soft)}
 .render-sentinel{height:1px}
+/* ── 整理（捨ててよさそうなセッションの候補） ── */
+#suggest-panel{position:fixed;inset:0;z-index:100;align-items:flex-start;justify-content:center;padding-top:60px;background:rgba(0,0,0,.4);display:none}
+#suggest-panel.open{display:flex}
+#suggest-box{background:var(--sidebar-bg);border-radius:12px;width:760px;max-width:92vw;max-height:84vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#suggest-count{margin-left:auto;font-size:12px;font-weight:400;color:var(--text-muted)}
+#suggest-box .panel-header button#btn-suggest-trash{margin-left:10px;font-size:12px;opacity:1}
+#suggest-box .panel-header button#btn-suggest-close{margin-left:10px}
+.sug-group{display:flex;align-items:center;gap:8px;padding:10px 4px 4px;position:sticky;top:-10px;background:var(--sidebar-bg);z-index:1}
+.sug-group-name{font-size:12px;font-weight:600;white-space:nowrap}
+.sug-group-help{flex:1;min-width:0;font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;margin-bottom:2px;border:1px solid var(--border);cursor:pointer;transition:background .1s,border-color .1s}
+.sug-item:hover{background:var(--session-hover);border-color:var(--accent)}
+.sug-item.selected{background:var(--danger-soft);border-color:var(--danger)}
+.sug-check{width:14px;height:14px;accent-color:var(--danger);flex-shrink:0;pointer-events:none}
+.sug-reason{display:inline-block;font-size:10px;font-weight:400;padding:0 5px;border-radius:3px;background:var(--border);color:var(--text-muted);margin-right:2px;vertical-align:1px}
+.sug-first{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
